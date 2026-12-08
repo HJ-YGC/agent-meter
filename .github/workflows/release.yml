@@ -51,9 +51,9 @@ jobs:
           claude/scripts/build-app.sh
           agy/scripts/build-app.sh
 
-          ditto -c -k --sequesterRsrc --keepParent codex/dist/CodexMeter.app release/CodexMeter.zip
-          ditto -c -k --sequesterRsrc --keepParent claude/dist/ClaudeMeter.app release/ClaudeMeter.zip
-          ditto -c -k --sequesterRsrc --keepParent agy/dist/AgyMeter.app release/AgyMeter.zip
+          ditto --noextattr --norsrc -c -k --keepParent codex/dist/CodexMeter.app release/CodexMeter.zip
+          ditto --noextattr --norsrc -c -k --keepParent claude/dist/ClaudeMeter.app release/ClaudeMeter.zip
+          ditto --noextattr --norsrc -c -k --keepParent agy/dist/AgyMeter.app release/AgyMeter.zip
 
           (cd release && shasum -a 256 CodexMeter.zip ClaudeMeter.zip AgyMeter.zip > SHA256SUMS.txt)
           cat release/SHA256SUMS.txt

@@ -56,8 +56,9 @@ fi
 
 mkdir -p "$INSTALL_DIRECTORY"
 rm -rf "$DESTINATION_APP"
-ditto "$SOURCE_APP" "$DESTINATION_APP"
-xattr -dr com.apple.quarantine "$DESTINATION_APP" >/dev/null 2>&1 || true
+ditto --noextattr --norsrc "$SOURCE_APP" "$DESTINATION_APP"
+xattr -cr "$DESTINATION_APP" >/dev/null 2>&1 || true
+codesign --force --deep --sign - "$DESTINATION_APP" >/dev/null 2>&1 || true
 
 echo "설치 완료: $DESTINATION_APP"
 if [[ "$SKIP_LAUNCH" != "1" ]]; then
