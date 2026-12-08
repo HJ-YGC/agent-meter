@@ -7,6 +7,14 @@ macOS 메뉴 막대에서 Antigravity(`agy`) 사용량을 확인하는 네이티
 - 메뉴 막대에 가장 많이 사용한 한도 비율 표시
 - 앱 실행 즉시 조회, 5분 자동 갱신, 수동 새로고침, 로그인 시 자동 실행
 
+## 한 줄 설치
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/roblej/agent-meter/main/agy/scripts/install.sh | zsh
+```
+
+최신 `main` 소스를 내려받아 로컬에서 빌드한 뒤 `~/Applications/AgyMeter.app`에 설치하고 실행합니다. 기존 앱이 실행 중이면 종료한 뒤 새 버전으로 교체합니다.
+
 ## 요구 사항
 
 - macOS 13 이상

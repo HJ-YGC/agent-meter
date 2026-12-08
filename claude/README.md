@@ -7,6 +7,14 @@ macOS 메뉴 막대에서 Claude Code 사용량(남은 한도)을 확인하는 �
 - 추가 사용량(Extra Usage) 활성화 상태
 - 앱 실행 즉시 조회, 5분 자동 갱신, 수동 새로고침, 로그인 시 자동 실행
 
+## 한 줄 설치
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/roblej/agent-meter/main/claude/scripts/install.sh | zsh
+```
+
+최신 `main` 소스를 내려받아 로컬에서 빌드한 뒤 `~/Applications/ClaudeMeter.app`에 설치하고 실행합니다. 기존 앱이 실행 중이면 종료한 뒤 새 버전으로 교체합니다.
+
 ## 요구 사항
 
 - macOS 13 이상

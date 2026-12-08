@@ -44,6 +44,12 @@ make app
 open dist/ClaudeMeter.app
 ```
 
+또는 한 줄 설치:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/roblej/agent-meter/main/claude/scripts/install.sh | zsh
+```
+
 ### Agy Meter
 
 ```bash
@@ -51,6 +57,12 @@ cd agy
 make test
 make app
 open dist/AgyMeter.app
+```
+
+또는 한 줄 설치:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/roblej/agent-meter/main/agy/scripts/install.sh | zsh
 ```
 
 자세한 사용 방법과 동작 방식은 각 폴더의 `README.md`를 참고하세요.
