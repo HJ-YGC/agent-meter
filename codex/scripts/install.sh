@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-REPOSITORY="${CODEX_METER_REPOSITORY:-roblej/codex-meter}"
+REPOSITORY="${CODEX_METER_REPOSITORY:-roblej/agent-meter}"
 REF="${CODEX_METER_REF:-main}"
 INSTALL_DIRECTORY="${CODEX_METER_INSTALL_DIRECTORY:-$HOME/Applications}"
 SKIP_LAUNCH="${CODEX_METER_SKIP_LAUNCH:-0}"
@@ -35,9 +35,9 @@ mkdir -p "$SOURCE_DIRECTORY"
 tar -xzf "$ARCHIVE_PATH" --strip-components=1 -C "$SOURCE_DIRECTORY"
 
 echo "Codex Meter를 빌드하는 중…"
-"$SOURCE_DIRECTORY/scripts/build-app.sh"
+"$SOURCE_DIRECTORY/codex/scripts/build-app.sh"
 
-SOURCE_APP="$SOURCE_DIRECTORY/dist/CodexMeter.app"
+SOURCE_APP="$SOURCE_DIRECTORY/codex/dist/CodexMeter.app"
 DESTINATION_APP="$INSTALL_DIRECTORY/CodexMeter.app"
 
 if [[ -d "$DESTINATION_APP" ]] && pgrep -x CodexMeter >/dev/null 2>&1; then

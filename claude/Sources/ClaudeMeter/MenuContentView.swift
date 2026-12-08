@@ -6,15 +6,23 @@ struct MenuContentView: View {
     @ObservedObject var store: UsageStore
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginItemError: String?
-    @State private var isDailyUsageInfoPresented = false
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 14) {
             header
 
             if let snapshot = store.snapshot {
-                usageCard(snapshot)
-                tokenCards(snapshot)
+                VStack(spacing: 10) {
+                    if !snapshot.primaryWindows.isEmpty {
+                        windowSection(title: "전체 사용 한도", windows: snapshot.primaryWindows)
+                    }
+                    if !snapshot.modelWindows.isEmpty {
+                        windowSection(title: "모델별 주간 한도", windows: snapshot.modelWindows)
+                    }
+                    if let extra = snapshot.extraUsage, extra.isEnabled {
+                        extraUsageCard(extra)
+                    }
+                }
             } else if store.isLoading {
                 loadingView
             } else {
@@ -28,7 +36,8 @@ struct MenuContentView: View {
             footer
         }
         .padding(16)
-        .frame(width: 340, height: 322, alignment: .top)
+        .frame(width: 368)
+        .fixedSize(horizontal: false, vertical: true)
         .task {
             if store.snapshot == nil {
                 await store.refresh()
@@ -45,7 +54,7 @@ struct MenuContentView: View {
                 .frame(width: 34, height: 34)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("Codex Meter")
+                Text("Claude Meter")
                     .font(.headline)
                 Text(statusSubtitle)
                     .font(.caption)
@@ -59,120 +68,97 @@ struct MenuContentView: View {
                     .font(.caption2.weight(.bold))
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
-                    .background(.blue.opacity(0.12), in: Capsule())
-                    .foregroundStyle(.blue)
+                    .background(.orange.opacity(0.14), in: Capsule())
+                    .foregroundStyle(.orange)
             }
         }
     }
 
-    private func usageCard(_ snapshot: UsageSnapshot) -> some View {
-        HStack(spacing: 16) {
-            Gauge(value: Double(snapshot.usedPercent), in: 0...100) {
-                EmptyView()
-            } currentValueLabel: {
-                Text("\(snapshot.usedPercent)%")
-                    .font(.system(size: 15, weight: .bold, design: .rounded))
-            }
-            .gaugeStyle(.accessoryCircularCapacity)
-            .tint(gaugeColor(for: snapshot.usedPercent))
-            .frame(width: 64, height: 64)
+    private func windowSection(title: String, windows: [UsageSnapshot.QuotaWindow]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
 
-            VStack(alignment: .leading, spacing: 6) {
-                Text(snapshot.windowLabel)
-                    .font(.subheadline.weight(.semibold))
-                Text("\(snapshot.remainingPercent)% 남음")
-                    .font(.title3.weight(.bold))
-                if let resetsAt = snapshot.resetsAt {
-                    Text("초기화까지 \(resetsAt, style: .relative)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+            HStack(spacing: 10) {
+                ForEach(windows) { window in
+                    windowCard(window)
                 }
             }
-
-            Spacer()
         }
-        .padding(14)
+        .padding(12)
         .background(.quaternary.opacity(0.55), in: RoundedRectangle(cornerRadius: 14))
     }
 
-    private func tokenCards(_ snapshot: UsageSnapshot) -> some View {
+    private func windowCard(_ window: UsageSnapshot.QuotaWindow) -> some View {
         HStack(spacing: 10) {
-            metricCard(
-                title: "일일 토큰",
-                value: compact(snapshot.todayTokens),
-                icon: "bolt.fill",
-                color: .orange,
-                infoText: "OpenAI 일일 사용량은 태평양 시간(PT) 기준으로 집계됩니다. 한국 시간으로는 오후 4시(서머타임) 또는 오후 5시에 날짜가 변경됩니다."
-            )
-            metricCard(
-                title: "누적 토큰",
-                value: snapshot.lifetimeTokens.map(compact) ?? "-",
-                icon: "sum",
-                color: .purple
-            )
-            metricCard(
-                title: "연속 사용",
-                value: snapshot.currentStreakDays.map { "\($0)일" } ?? "-",
-                icon: "flame.fill",
-                color: .red
-            )
-        }
-    }
+            Gauge(value: Double(window.remainingPercent), in: 0...100) {
+                EmptyView()
+            } currentValueLabel: {
+                Text("\(window.remainingPercent)%")
+                    .font(.system(size: 11, weight: .bold, design: .rounded))
+            }
+            .gaugeStyle(.accessoryCircularCapacity)
+            .tint(gaugeColor(forRemaining: window.remainingPercent))
+            .frame(width: 44, height: 44)
 
-    private func metricCard(
-        title: String,
-        value: String,
-        icon: String,
-        color: Color,
-        infoText: String? = nil
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Image(systemName: icon)
-                .foregroundStyle(color)
-            Text(value)
-                .font(.subheadline.weight(.bold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            HStack(spacing: 3) {
-                Text(title)
-                if let infoText {
-                    Button {
-                        isDailyUsageInfoPresented.toggle()
-                    } label: {
-                        Image(systemName: "info.circle")
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("일일 토큰 집계 기준")
-                    .popover(isPresented: $isDailyUsageInfoPresented, arrowEdge: .bottom) {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text("일일 토큰 집계 기준")
-                                .font(.headline)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(window.label)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
 
-                            Text(infoText)
-                                .font(.callout)
-                                .foregroundStyle(.secondary)
-                        }
-                        .padding(14)
-                        .frame(width: 280, alignment: .leading)
-                        .onDisappear {
-                            isDailyUsageInfoPresented = false
-                        }
-                    }
+                Text("\(window.remainingPercent)% 남음")
+                    .font(.subheadline.weight(.bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+
+                if let resetsAt = window.resetsAt {
+                    Text("\(resetsAt, style: .relative)")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                } else {
+                    Text("사용 내역 없음")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
             }
-                .font(.caption2)
-                .foregroundStyle(.secondary)
+            Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
-        .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 11))
+        .background(.background.opacity(0.6), in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    private func extraUsageCard(_ extra: UsageSnapshot.ExtraUsage) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "plus.circle.fill")
+                .foregroundStyle(.orange)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("추가 사용량(Extra Usage) 활성화됨")
+                    .font(.caption.weight(.semibold))
+                if let used = extra.usedCredits, let limit = extra.monthlyLimit {
+                    Text(String(format: "사용 %.2f / 한도 %.2f", used, limit))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                } else if let percent = extra.usedPercent {
+                    Text("\(percent)% 사용")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+        }
+        .padding(10)
+        .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 11))
     }
 
     private var loadingView: some View {
         VStack(spacing: 10) {
             ProgressView()
                 .controlSize(.small)
-            Text("Codex 사용량을 불러오는 중…")
+            Text("Claude 사용량을 불러오는 중…")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -230,7 +216,7 @@ struct MenuContentView: View {
                         )
                     }
                     Divider()
-                    Button("Codex Meter 종료") {
+                    Button("Claude Meter 종료") {
                         NSApplication.shared.terminate(nil)
                     }
                 } label: {
@@ -257,14 +243,10 @@ struct MenuContentView: View {
         return "메뉴 막대 사용량 확인"
     }
 
-    private func compact(_ value: Int64) -> String {
-        value.formatted(.number.notation(.compactName).precision(.fractionLength(0...1)))
-    }
-
-    private func gaugeColor(for usedPercent: Int) -> Color {
-        switch usedPercent {
-        case 85...: return .red
-        case 60...: return .orange
+    private func gaugeColor(forRemaining remainingPercent: Int) -> Color {
+        switch remainingPercent {
+        case ...15: return .red
+        case ...40: return .orange
         default: return .blue
         }
     }

@@ -135,14 +135,70 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDeleg
     private func updateStatusItem() {
         guard let button = statusItem.button else { return }
 
-        let image = NSImage(systemSymbolName: store.menuIcon, accessibilityDescription: "Codex 사용량")
+        let image: NSImage?
+        if store.isLoading && store.snapshot == nil {
+            image = NSImage(systemSymbolName: "arrow.triangle.2.circlepath", accessibilityDescription: "Codex 사용량 불러오는 중")
+        } else if store.errorMessage != nil && store.snapshot == nil {
+            image = NSImage(systemSymbolName: "exclamationmark.circle", accessibilityDescription: "Codex 사용량 오류")
+        } else {
+            image = Self.makeCodexStatusIcon()
+        }
         image?.isTemplate = true
         button.image = image
 
-        if let usedPercent = store.snapshot?.usedPercent {
-            button.title = " \(usedPercent)%"
+        if let remainingPercent = store.snapshot?.remainingPercent {
+            button.title = " \(remainingPercent)%"
         } else {
             button.title = ""
         }
+    }
+
+    private static func makeCodexStatusIcon() -> NSImage {
+        let size = NSSize(width: 18, height: 18)
+        let image = NSImage(size: size, flipped: false) { _ in
+            NSColor.labelColor.setStroke()
+
+            // OpenAI / ChatGPT 6-petal interlocking blossom
+            let center = NSPoint(x: size.width / 2, y: size.height / 2)
+            let radius: CGFloat = 2.85
+            let sqrt3: CGFloat = sqrt(3)
+            let apothem = 0.5 * radius
+            let hexHalfSide = apothem / sqrt3
+            let petalCenterX = (sqrt3 / 2) * radius
+            let petalCenterY = 1.5 * radius
+
+            for index in 0..<6 {
+                NSGraphicsContext.saveGraphicsState()
+                let transform = NSAffineTransform()
+                transform.translateX(by: center.x, yBy: center.y)
+                transform.rotate(byDegrees: CGFloat(index) * 60)
+                transform.concat()
+
+                let petal = NSBezierPath()
+                petal.lineWidth = 1.35
+                petal.lineCapStyle = .round
+                petal.lineJoinStyle = .round
+
+                // Inner hexagon edge extending to the petal tangent point
+                petal.move(to: NSPoint(x: -hexHalfSide, y: apothem))
+                petal.line(to: NSPoint(x: petalCenterX, y: apothem))
+
+                // 240° outer lobe arc meeting the neighboring petal seamlessly
+                petal.appendArc(
+                    withCenter: NSPoint(x: petalCenterX, y: petalCenterY),
+                    radius: radius,
+                    startAngle: -90,
+                    endAngle: 150,
+                    clockwise: false
+                )
+                petal.stroke()
+
+                NSGraphicsContext.restoreGraphicsState()
+            }
+
+            return true
+        }
+        image.isTemplate = true
+        return image
     }
 }
