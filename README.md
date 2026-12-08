@@ -14,61 +14,27 @@ macOS 메뉴 막대에서 AI 코딩 에이전트(Codex, Claude Code, Antigravity
 
 - macOS 13 이상 (Apple Silicon / Intel 공용 바이너리)
 - 각 에이전트 CLI 로그인 (`codex`, `claude`, `agy`)
-- (소스에서 직접 빌드할 경우에만) Xcode 15 이상
 
 ## 설치 및 실행
 
-한 줄 설치는 GitHub Releases에 미리 빌드된 앱 바이너리를 내려받아 `~/Applications`에 설치하므로 Xcode가 필요하지 않습니다.
+GitHub Releases에 미리 빌드된 앱 바이너리를 내려받아 `~/Applications`에 설치하므로 Xcode가 필요하지 않습니다.
 
 ### Codex Meter
-
-한 줄 설치:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/roblej/agent-meter/main/codex/scripts/install.sh | zsh
 ```
 
-소스에서 직접 빌드:
-
-```bash
-cd codex
-make test
-make app
-open dist/CodexMeter.app
-```
-
 ### Claude Meter
-
-한 줄 설치:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/roblej/agent-meter/main/claude/scripts/install.sh | zsh
 ```
 
-소스에서 직접 빌드:
-
-```bash
-cd claude
-make test
-make app
-open dist/ClaudeMeter.app
-```
-
 ### Agy Meter
-
-한 줄 설치:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/roblej/agent-meter/main/agy/scripts/install.sh | zsh
-```
-
-소스에서 직접 빌드:
-
-```bash
-cd agy
-make test
-make app
-open dist/AgyMeter.app
 ```
 
 ## 릴리스 배포
