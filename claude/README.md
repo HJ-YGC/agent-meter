@@ -33,6 +33,6 @@ open dist/ClaudeMeter.app
 
 ## 사용량을 가져오는 방식
 
-앱은 Claude Code가 macOS 키체인(`Claude Code-credentials`) 또는 `~/.claude/.credentials.json`에 저장한 OAuth 로그인 정보를 읽기 전용으로 사용해 `https://api.anthropic.com/api/oauth/usage`에서 현재 한도 정보를 조회합니다.
+Claude Code CLI는 비대화형으로 현재 한도를 JSON으로 반환하는 명령을 제공하지 않기 때문에, 앱이 Claude Code가 macOS 키체인(`Claude Code-credentials`) 또는 `~/.claude/.credentials.json`에 저장한 OAuth 로그인 정보를 읽기 전용으로 사용해 Anthropic 공식 API(`https://api.anthropic.com/api/oauth/usage`)에서 현재 한도 정보를 직접 조회합니다. 토큰은 별도로 저장하거나 제3자 서버로 전송하지 않습니다.
 
-최초 실행 시 macOS 키체인 접근 허용 팝업이 표시되면 **항상 허용**을 선택해 주세요.
+macOS는 키체인 항목을 생성한 앱(Claude Code)이 아닌 다른 앱(`ClaudeMeter`)이 해당 항목을 읽으려 할 때 보안 확인 팝업을 띄웁니다. 최초 실행 시 `Claude Code-credentials` 키체인 접근 허용 팝업이 표시되면, 요청 앱이 **`ClaudeMeter`**인지 확인한 뒤 **항상 허용**을 선택해 주세요. 앱을 새 버전으로 업데이트하거나 소스에서 다시 빌드하면 코드 서명이 달라져 macOS가 접근 허용을 한 번 더 물어볼 수 있습니다.

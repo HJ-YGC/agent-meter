@@ -31,6 +31,8 @@ curl -fsSL https://raw.githubusercontent.com/roblej/agent-meter/main/codex/scrip
 curl -fsSL https://raw.githubusercontent.com/roblej/agent-meter/main/claude/scripts/install.sh | zsh
 ```
 
+> **키체인 접근 안내**: 최초 실행 시 macOS에서 `Claude Code-credentials` 키체인 접근 허용 팝업이 표시될 수 있습니다. Codex(`codex app-server`)·Agy(`agy usage --json`)와 달리 Claude Code CLI는 비대화형 한도 조회 명령을 제공하지 않아, `ClaudeMeter`가 macOS 키체인에 저장된 Claude Code OAuth 토큰을 읽기 전용으로 가져와 Anthropic 공식 한도 API(`api.anthropic.com`)를 직접 호출하기 때문입니다. 요청 앱이 `ClaudeMeter`인지 확인한 뒤 **항상 허용**을 선택해 주세요.
+
 ### Agy Meter
 
 ```bash
