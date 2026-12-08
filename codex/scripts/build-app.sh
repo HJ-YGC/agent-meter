@@ -25,6 +25,10 @@ SWIFT_OPTIONS=(
     --security-path "$SWIFT_SECURITY"
 )
 
+if [[ "${BUILD_UNIVERSAL:-0}" == "1" ]]; then
+    SWIFT_OPTIONS+=(--arch arm64 --arch x86_64)
+fi
+
 swift build "${SWIFT_OPTIONS[@]}" -c release --package-path "$ROOT"
 BIN_DIR="$(swift build "${SWIFT_OPTIONS[@]}" -c release --show-bin-path --package-path "$ROOT")"
 swift "$ROOT/scripts/generate-icon.swift" "$ROOT/Resources/AppIcon-source.png" "$APPICONSET"

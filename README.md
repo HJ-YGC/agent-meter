@@ -12,15 +12,23 @@ macOS 메뉴 막대에서 AI 코딩 에이전트(Codex, Claude Code, Antigravity
 
 ## 요구 사항
 
-- macOS 13 이상
-- Xcode 15 이상 또는 호환되는 Swift 툴체인
+- macOS 13 이상 (Apple Silicon / Intel 공용 바이너리)
 - 각 에이전트 CLI 로그인 (`codex`, `claude`, `agy`)
+- (소스에서 직접 빌드할 경우에만) Xcode 15 이상
 
-## 빌드 및 실행
+## 설치 및 실행
 
-원하는 앱 폴더로 이동한 뒤 빌드하고 실행합니다.
+한 줄 설치는 GitHub Releases에 미리 빌드된 앱 바이너리를 내려받아 `~/Applications`에 설치하므로 Xcode가 필요하지 않습니다.
 
 ### Codex Meter
+
+한 줄 설치:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/roblej/agent-meter/main/codex/scripts/install.sh | zsh
+```
+
+소스에서 직접 빌드:
 
 ```bash
 cd codex
@@ -29,13 +37,15 @@ make app
 open dist/CodexMeter.app
 ```
 
-또는 한 줄 설치:
+### Claude Meter
+
+한 줄 설치:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/roblej/agent-meter/main/codex/scripts/install.sh | zsh
+curl -fsSL https://raw.githubusercontent.com/roblej/agent-meter/main/claude/scripts/install.sh | zsh
 ```
 
-### Claude Meter
+소스에서 직접 빌드:
 
 ```bash
 cd claude
@@ -44,13 +54,15 @@ make app
 open dist/ClaudeMeter.app
 ```
 
-또는 한 줄 설치:
+### Agy Meter
+
+한 줄 설치:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/roblej/agent-meter/main/claude/scripts/install.sh | zsh
+curl -fsSL https://raw.githubusercontent.com/roblej/agent-meter/main/agy/scripts/install.sh | zsh
 ```
 
-### Agy Meter
+소스에서 직접 빌드:
 
 ```bash
 cd agy
@@ -59,10 +71,8 @@ make app
 open dist/AgyMeter.app
 ```
 
-또는 한 줄 설치:
+## 릴리스 배포
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/roblej/agent-meter/main/agy/scripts/install.sh | zsh
-```
+`v*` 태그(예: `v0.1.0`)를 푸시하거나 GitHub Actions의 `Release` 워크플로를 수동 실행하면 3개 앱의 Universal 바이너리(`.zip`)를 자동 빌드해 GitHub Releases에 업로드합니다.
 
 자세한 사용 방법과 동작 방식은 각 폴더의 `README.md`를 참고하세요.

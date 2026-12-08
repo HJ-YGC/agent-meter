@@ -1,0 +1,74 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "릴리스 태그 (예: v0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve release tag
+        id: tag
+        shell: zsh {0}
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Run tests
+        shell: zsh {0}
+        run: |
+          for app in codex claude agy; do
+            echo "==> Testing $app"
+            make -C "$app" test
+          done
+
+      - name: Build universal app bundles
+        shell: zsh {0}
+        env:
+          BUILD_UNIVERSAL: "1"
+        run: |
+          mkdir -p release
+          codex/scripts/build-app.sh
+          claude/scripts/build-app.sh
+          agy/scripts/build-app.sh
+
+          ditto -c -k --sequesterRsrc --keepParent codex/dist/CodexMeter.app release/CodexMeter.zip
+          ditto -c -k --sequesterRsrc --keepParent claude/dist/ClaudeMeter.app release/ClaudeMeter.zip
+          ditto -c -k --sequesterRsrc --keepParent agy/dist/AgyMeter.app release/AgyMeter.zip
+
+          (cd release && shasum -a 256 CodexMeter.zip ClaudeMeter.zip AgyMeter.zip > SHA256SUMS.txt)
+          cat release/SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        shell: zsh {0}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release/* --clobber
+          else
+            gh release create "$TAG" release/* \
+              --target "$GITHUB_SHA" \
+              --title "$TAG" \
+              --generate-notes
+          fi

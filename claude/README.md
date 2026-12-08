@@ -13,13 +13,13 @@ macOS 메뉴 막대에서 Claude Code 사용량(남은 한도)을 확인하는 �
 curl -fsSL https://raw.githubusercontent.com/roblej/agent-meter/main/claude/scripts/install.sh | zsh
 ```
 
-최신 `main` 소스를 내려받아 로컬에서 빌드한 뒤 `~/Applications/ClaudeMeter.app`에 설치하고 실행합니다. 기존 앱이 실행 중이면 종료한 뒤 새 버전으로 교체합니다.
+최신 GitHub Releases에서 미리 빌드된 Universal 바이너리를 내려받아 `~/Applications/ClaudeMeter.app`에 설치하고 실행합니다. Xcode가 필요하지 않으며, 기존 앱이 실행 중이면 종료한 뒤 새 버전으로 교체합니다.
 
 ## 요구 사항
 
 - macOS 13 이상
 - Claude Code CLI (`claude`) 로그인
-- Xcode 15 이상 또는 호환되는 Swift 툴체인
+- (소스에서 직접 빌드할 경우에만) Xcode 15 이상
 
 ## 직접 빌드와 실행
 
