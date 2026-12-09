@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "릴리스 태그 (예: v0.1.0)"
+        description: "릴리스 태그 (예: v0.2.0)"
         required: true
         type: string
 
@@ -36,26 +36,19 @@ jobs:
       - name: Run tests
         shell: zsh {0}
         run: |
-          for app in codex claude agy; do
-            echo "==> Testing $app"
-            make -C "$app" test
-          done
+          make -C mac test
 
-      - name: Build universal app bundles
+      - name: Build universal app bundle
         shell: zsh {0}
         env:
           BUILD_UNIVERSAL: "1"
         run: |
           mkdir -p release
-          codex/scripts/build-app.sh
-          claude/scripts/build-app.sh
-          agy/scripts/build-app.sh
+          mac/scripts/build-app.sh
 
-          ditto --noextattr --norsrc -c -k --keepParent codex/dist/CodexMeter.app release/CodexMeter.zip
-          ditto --noextattr --norsrc -c -k --keepParent claude/dist/ClaudeMeter.app release/ClaudeMeter.zip
-          ditto --noextattr --norsrc -c -k --keepParent agy/dist/AgyMeter.app release/AgyMeter.zip
+          ditto --noextattr --norsrc -c -k --keepParent mac/dist/AgentMeter.app release/AgentMeter.zip
 
-          (cd release && shasum -a 256 CodexMeter.zip ClaudeMeter.zip AgyMeter.zip > SHA256SUMS.txt)
+          (cd release && shasum -a 256 AgentMeter.zip > SHA256SUMS.txt)
           cat release/SHA256SUMS.txt
 
       - name: Publish GitHub Release
