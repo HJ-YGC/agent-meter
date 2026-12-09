@@ -53,6 +53,10 @@ final class AgentMeterStore: ObservableObject {
         AgentProvider.allCases.contains { state(for: $0).isLoading }
     }
 
+    var isAnyVisibleLoading: Bool {
+        orderedVisibleProviders.contains { state(for: $0).isLoading }
+    }
+
     func state(for provider: AgentProvider) -> ProviderState {
         states[provider] ?? ProviderState()
     }

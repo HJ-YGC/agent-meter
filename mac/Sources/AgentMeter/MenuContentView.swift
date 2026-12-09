@@ -41,7 +41,7 @@ struct MenuContentView: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text("Agent Meter")
                     .font(.headline)
-                Text(store.isAnyLoading ? "사용량 업데이트 중" : "에이전트 사용량 한눈에 보기")
+                Text(store.isAnyVisibleLoading ? "사용량 업데이트 중" : "에이전트 사용량 한눈에 보기")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -52,7 +52,7 @@ struct MenuContentView: View {
 
     private var providersStack: some View {
         VStack(spacing: 12) {
-            ForEach(Array(AgentProvider.allCases.enumerated()), id: \.element.id) { index, provider in
+            ForEach(Array(store.orderedVisibleProviders.enumerated()), id: \.element.id) { index, provider in
                 if index > 0 {
                     Divider()
                 }
@@ -63,17 +63,16 @@ struct MenuContentView: View {
 
     private func providerSection(for provider: AgentProvider) -> some View {
         let state = store.state(for: provider)
-        let isVisible = store.visibleProviders.contains(provider)
 
         return VStack(alignment: .leading, spacing: 8) {
-            sectionHeader(for: provider, state: state, isVisible: isVisible)
+            sectionHeader(for: provider, state: state)
 
             if let snapshot = state.snapshot {
                 providerBody(snapshot)
             } else if state.isLoading {
                 inlineLoadingRow(for: provider)
             } else {
-                inlineEmptyRow(for: provider, isVisible: isVisible)
+                inlineEmptyRow(for: provider)
             }
 
             if let error = state.errorMessage {
@@ -84,23 +83,13 @@ struct MenuContentView: View {
 
     private func sectionHeader(
         for provider: AgentProvider,
-        state: ProviderState,
-        isVisible: Bool
+        state: ProviderState
     ) -> some View {
         HStack(spacing: 6) {
             Text(provider.displayName)
                 .font(.subheadline.weight(.bold))
 
             sectionAccessory(for: state.snapshot)
-
-            if !isVisible {
-                Text("숨김")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(.quaternary.opacity(0.6), in: Capsule())
-            }
 
             Spacer()
 
@@ -465,9 +454,9 @@ struct MenuContentView: View {
         .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 10))
     }
 
-    private func inlineEmptyRow(for provider: AgentProvider, isVisible: Bool) -> some View {
+    private func inlineEmptyRow(for provider: AgentProvider) -> some View {
         HStack(spacing: 8) {
-            Text(isVisible ? "아직 불러온 사용량이 없습니다." : "상단바 숨김 상태")
+            Text("아직 불러온 사용량이 없습니다.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Spacer()
@@ -500,30 +489,31 @@ struct MenuContentView: View {
             Divider()
             HStack(spacing: 8) {
                 Button {
-                    Task { await store.refreshAll() }
+                    Task { await store.refreshVisible() }
                 } label: {
                     Label("새로고침", systemImage: "arrow.clockwise")
                 }
-                .disabled(store.isAnyLoading)
+                .disabled(store.isAnyVisibleLoading)
 
                 Spacer()
 
+                let hiddenCount = AgentProvider.allCases.count - store.visibleProviders.count
                 Menu {
-                    Section("상단바 표시 (최소 1개)") {
+                    Section("에이전트 숨기기 (최소 1개 표시)") {
                         ForEach(AgentProvider.allCases) { provider in
-                            let isVisible = store.visibleProviders.contains(provider)
+                            let isHidden = !store.visibleProviders.contains(provider)
                             Toggle(
                                 provider.displayName,
                                 isOn: Binding(
-                                    get: { isVisible },
-                                    set: { store.setVisible($0, for: provider) }
+                                    get: { isHidden },
+                                    set: { store.setVisible(!$0, for: provider) }
                                 )
                             )
-                            .disabled(!store.canHide(provider) && isVisible)
+                            .disabled(!isHidden && !store.canHide(provider))
                         }
                     }
                 } label: {
-                    Label("상단바 (\(store.visibleProviders.count)/3)", systemImage: "menubar.rectangle")
+                    Label(hiddenCount > 0 ? "숨기기 (\(hiddenCount))" : "숨기기", systemImage: "eye.slash")
                         .font(.caption)
                 }
                 .menuStyle(.borderlessButton)

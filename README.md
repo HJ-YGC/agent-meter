@@ -12,8 +12,8 @@
 ## 주요 기능 (macOS)
 
 - **단일 통합 메뉴 막대 위젯**: Codex, Claude, Agy 중 원하는 항목을 **1개~3개** 선택해 상단 메뉴 막대에 하나의 클릭 가능한 위젯으로 나란히 표시합니다 (최소 1개 유지).
-- **세로 통합 팝오버**: 상단바 위젯을 클릭하면 하나의 팝오버 안에 Codex, Claude, Agy 세 에이전트의 상세 한도가 세로로 한눈에 표시됩니다.
-- **백그라운드 최소화**: 상단바에서 숨긴 에이전트는 백그라운드에서 자동 조회하지 않습니다.
+- **세로 통합 팝오버**: 상단바 위젯을 클릭하면 숨기지 않은 에이전트들의 상세 한도가 세로로 한눈에 표시됩니다.
+- **에이전트 숨기기**: 팝오버 하단 **숨기기** 메뉴에서 사용하지 않는 에이전트를 끄면 상단바와 상세 화면 모두에서 숨겨지며 백그라운드 조회도 중단됩니다.
 - **에이전트별 상세 지표**:
   - **Codex**: 한도 사용률/남은 비율, 초기화 남은 시간, 일일/누적 토큰, 연속 사용일
   - **Claude**: 5시간/주간 한도, 모델별 주간 한도(Sonnet/Opus), 추가 사용량(Extra Usage) 상태
@@ -32,7 +32,7 @@ GitHub Releases에 미리 빌드된 앱 바이너리를 내려받아 `~/Applicat
 curl -fsSL https://raw.githubusercontent.com/roblej/agent-meter/main/mac/scripts/install.sh | zsh
 ```
 
-> **키체인 접근 안내**: Claude가 활성화된 상태에서 최초 조회 시 macOS에서 `Claude Code-credentials` 키체인 접근 허용 팝업이 표시될 수 있습니다. Codex(`codex app-server`)·Agy(`agy usage --json`)와 달리 Claude Code CLI는 비대화형 한도 조회 명령을 제공하지 않아, `AgentMeter`가 macOS 키체인에 저장된 Claude Code OAuth 토큰을 읽기 전용으로 가져와 Anthropic 공식 한도 API(`api.anthropic.com`)를 직접 호출하기 때문입니다. 요청 앱이 `AgentMeter`인지 확인한 뒤 **항상 허용**을 선택해 주세요. Claude를 사용하지 않는 경우 팝오버 하단 **상단바** 메뉴에서 Claude 표시를 끄면 키체인 접근이 발생하지 않습니다.
+> **키체인 접근 안내**: Claude가 활성화된 상태에서 최초 조회 시 macOS에서 `Claude Code-credentials` 키체인 접근 허용 팝업이 표시될 수 있습니다. Codex(`codex app-server`)·Agy(`agy usage --json`)와 달리 Claude Code CLI는 비대화형 한도 조회 명령을 제공하지 않아, `AgentMeter`가 macOS 키체인에 저장된 Claude Code OAuth 토큰을 읽기 전용으로 가져와 Anthropic 공식 한도 API(`api.anthropic.com`)를 직접 호출하기 때문입니다. 요청 앱이 `AgentMeter`인지 확인한 뒤 **항상 허용**을 선택해 주세요. Claude를 사용하지 않는 경우 팝오버 하단 **숨기기** 메뉴에서 Claude를 숨기면 키체인 접근이 발생하지 않습니다.
 
 ## 로컬 빌드 및 테스트
 
