@@ -49,6 +49,8 @@ if ($Uninstall) {
     if (Test-Path $InstallDir) { Remove-Item $InstallDir -Recurse -Force }
     if (Test-Path $shortcutPath) { Remove-Item $shortcutPath -Force }
     Remove-ItemProperty -Path $runKey -Name 'AgentMeter' -ErrorAction SilentlyContinue
+    # App ID registered for Windows notifications (see ToastNotifier.cs).
+    Remove-Item -Path 'HKCU:\Software\Classes\AppUserModelId\AgentMeter.App' -Recurse -ErrorAction SilentlyContinue
     Write-Host 'Agent Meter was removed. (Settings in %APPDATA%\AgentMeter were kept.)'
     return
 }

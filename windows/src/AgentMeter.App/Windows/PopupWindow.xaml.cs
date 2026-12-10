@@ -204,6 +204,7 @@ public partial class PopupWindow : Window
         var menu = CreateMenu(MoreButton);
         menu.Items.Add(CheckItem("작업 표시줄에 표시", _host.IsTaskbarDisplayEnabled, true, () => _host.SetTaskbarDisplayEnabled(!_host.IsTaskbarDisplayEnabled)));
         menu.Items.Add(CheckItem("Windows 시작 시 실행", _host.IsStartupEnabled, true, () => _host.SetStartupEnabled(!_host.IsStartupEnabled)));
+        menu.Items.Add(CheckItem("한도가 다시 차면 알림", _host.IsRefillNotificationEnabled, true, () => _host.SetRefillNotificationEnabled(!_host.IsRefillNotificationEnabled)));
         menu.Items.Add(new Separator());
         menu.Items.Add(new MenuItem { Header = "에이전트 연결", IsEnabled = false });
         foreach (var toggle in _host.ProviderToggles)

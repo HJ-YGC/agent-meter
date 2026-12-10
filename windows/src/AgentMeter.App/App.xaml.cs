@@ -1,6 +1,7 @@
 using System.Windows;
 using AgentMeter.App.Infrastructure;
 using AgentMeter.Core;
+using AgentMeter.Core.Display;
 
 namespace AgentMeter.App;
 
@@ -24,6 +25,17 @@ public partial class App : Application
         {
             TrayIconExporter.Export(exportDirectory);
             Shutdown();
+            return;
+        }
+
+        if (arguments.TestNotification)
+        {
+            // 실행 중인 앱과 상관없이 예시 알림만 보내고 끝냅니다.
+            var (title, body) = RefillDetector.Describe("Claude", [new RefilledLimit("5시간 한도", 8, 100), new RefilledLimit("주간 한도", 41, 100)]);
+            ToastNotifier.Prepare();
+            var shown = ToastNotifier.TryShow($"[테스트] {title}", body);
+            Log.Info(shown ? "테스트 알림을 보냈습니다." : "테스트 알림을 보내지 못했습니다.");
+            Shutdown(shown ? 0 : 1);
             return;
         }
 

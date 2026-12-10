@@ -20,6 +20,9 @@ internal sealed class AppSettings
     /// <summary>첫 실행 때 트레이 위치 안내를 보여 줬는지.</summary>
     public bool TrayHintShown { get; set; }
 
+    /// <summary>절반 넘게 쓴 한도가 초기화되어 다시 차면 Windows 알림을 보낼지.</summary>
+    public bool RefillNotificationsEnabled { get; set; } = true;
+
     public bool IsProviderEnabled(ProviderId id) =>
         !Providers.TryGetValue(id.ToString(), out var enabled) || enabled;
 

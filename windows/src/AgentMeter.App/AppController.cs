@@ -6,6 +6,7 @@ using AgentMeter.App.Tray;
 using AgentMeter.App.ViewModels;
 using AgentMeter.App.Windows;
 using AgentMeter.Core;
+using AgentMeter.Core.Display;
 using Microsoft.Win32;
 using Drawing = System.Drawing;
 using Forms = System.Windows.Forms;
@@ -32,17 +33,24 @@ internal sealed class ProviderSlot
 
     /// <summary>작업 표시줄과 팝업에 보이는지(설치되어 있고 숨기지 않음).</summary>
     public bool IsVisible { get; set; }
+
+    /// <summary>한도 알림 판단에 마지막으로 넘긴 조회 결과의 시각(같은 결과를 두 번 넘기지 않도록).</summary>
+    public DateTimeOffset? LastObserved { get; set; }
 }
 
 /// <summary>
 /// 앱 전체를 조율합니다(macOS 통합 앱의 AppDelegate + AgentMeterStore 역할).
 /// 표시할 에이전트 결정, 5분마다 표시 중인 에이전트만 자동 조회, 작업 표시줄 표시(또는 트레이 아이콘)와
-/// 통합 팝업 갱신, 설정 저장을 맡습니다.
+/// 통합 팝업 갱신, 한도가 다시 찼을 때의 알림, 설정 저장을 맡습니다.
 /// </summary>
 internal sealed class AppController : IPopupHost, IDisposable
 {
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromMinutes(5);
 
+    /// <summary>한도가 초기화되고 서버에 반영될 때까지 기다렸다가 다시 조회하는 시간.</summary>
+    private static readonly TimeSpan ResetRefreshDelay = TimeSpan.FromSeconds(30);
+
+    private readonly RefillDetector _refills = new();
     private readonly AppSettings _settings;
     private readonly List<ProviderSlot> _slots;
     private readonly PopupViewModel _popupViewModel = new();
@@ -52,6 +60,7 @@ internal sealed class AppController : IPopupHost, IDisposable
     private readonly MenuHostWindow _menuHost = new();
     private readonly DispatcherTimer _refreshTimer;
     private readonly DispatcherTimer _clockTimer;
+    private readonly DispatcherTimer _resetTimer;
     private PopupWindow? _popup;
     private bool _disposed;
 
@@ -91,6 +100,10 @@ internal sealed class AppController : IPopupHost, IDisposable
                 }
             }
         };
+
+        // 알릴 만큼 쓴 한도가 초기화되는 때에 맞춰 다시 조회합니다(정기 조회만 기다리면 알림이 최대 5분 늦음).
+        _resetTimer = new DispatcherTimer();
+        _resetTimer.Tick += (_, _) => RefreshAfterReset();
     }
 
     public void Start(bool showPopup)
@@ -98,6 +111,11 @@ internal sealed class AppController : IPopupHost, IDisposable
         ThemeManager.ThemeChanged += OnThemeChanged;
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+
+        if (_settings.RefillNotificationsEnabled)
+        {
+            ToastNotifier.Prepare();
+        }
 
         UpdateVisibility();
         if (_settings.TaskbarDisplayEnabled)
@@ -177,6 +195,21 @@ internal sealed class AppController : IPopupHost, IDisposable
             _band.Disable();
         }
         UpdateTrayVisibility();
+    }
+
+    public bool IsRefillNotificationEnabled => _settings.RefillNotificationsEnabled;
+
+    public void SetRefillNotificationEnabled(bool enabled)
+    {
+        _settings.RefillNotificationsEnabled = enabled;
+        _settings.Save();
+        ScheduleResetRefresh();
+        if (enabled)
+        {
+            // 켤 때 한 번 보여 줘서, Windows 설정에서 알림이 막혀 있지 않은지 바로 확인할 수 있게 합니다.
+            ToastNotifier.Prepare();
+            ShowNotification("한도 알림을 켰습니다", "절반 넘게 쓴 한도가 초기화되어 다시 차면 이렇게 알려 드립니다.");
+        }
     }
 
     public IReadOnlyList<ProviderToggle> ProviderToggles
@@ -268,6 +301,7 @@ internal sealed class AppController : IPopupHost, IDisposable
         _disposed = true;
         _refreshTimer.Stop();
         _clockTimer.Stop();
+        _resetTimer.Stop();
         ThemeManager.ThemeChanged -= OnThemeChanged;
         SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
@@ -303,6 +337,11 @@ internal sealed class AppController : IPopupHost, IDisposable
                 continue;
             }
             slot.IsVisible = show;
+            if (!show)
+            {
+                // 숨긴 동안은 조회하지 않으므로, 다시 보일 때 오래된 값과 비교해 알림이 가지 않게 합니다.
+                _refills.Forget(slot.Id.ToString());
+            }
             if (show && slot.Store.Snapshot is null && !slot.Store.IsLoading)
             {
                 _ = slot.Store.RefreshAsync();
@@ -339,6 +378,79 @@ internal sealed class AppController : IPopupHost, IDisposable
         _popupViewModel.Refresh();
         UpdateTray();
         UpdateBand();
+
+        var store = slot.Store;
+        if (!store.IsLoading && store.Snapshot is { } snapshot && store.LastUpdated != slot.LastObserved)
+        {
+            slot.LastObserved = store.LastUpdated;
+            NotifyRefills(slot, snapshot);
+            ScheduleResetRefresh();
+        }
+    }
+
+    /// <summary>새 조회 결과에서 초기화되어 다시 찬 한도가 있으면 Windows 알림을 보냅니다.</summary>
+    private void NotifyRefills(ProviderSlot slot, MeterView snapshot)
+    {
+        var refilled = _refills.Observe(slot.Id.ToString(), snapshot, DateTimeOffset.Now);
+        if (refilled.Count == 0)
+        {
+            return;
+        }
+        var (title, body) = RefillDetector.Describe(slot.Provider.Name, refilled);
+        Log.Info($"{title}: {body}");
+        if (_settings.RefillNotificationsEnabled)
+        {
+            ShowNotification(title, body);
+        }
+    }
+
+    /// <summary>Windows 알림을 보내고, 안 되면(트레이 아이콘으로 표시 중일 때) 풍선 도움말로 대신합니다.</summary>
+    private void ShowNotification(string title, string body)
+    {
+        if (!ToastNotifier.TryShow(title, body) && _tray.Visible)
+        {
+            _tray.ShowBalloon(title, body);
+        }
+    }
+
+    /// <summary>알릴 만큼 쓴 한도 중 가장 먼저 초기화되는 시각 조금 뒤에 다시 조회하도록 예약합니다.</summary>
+    private void ScheduleResetRefresh()
+    {
+        _resetTimer.Stop();
+        if (_disposed || !_settings.RefillNotificationsEnabled)
+        {
+            return;
+        }
+        var now = DateTimeOffset.Now;
+        var next = _slots
+            .Where(slot => slot.IsVisible && slot.Store.Snapshot is not null)
+            .Select(slot => RefillDetector.NextWatchedReset(slot.Store.Snapshot!, now - ResetRefreshDelay))
+            .Min();
+        if (next is not { } resetsAt)
+        {
+            return;
+        }
+        var due = resetsAt + ResetRefreshDelay - now;
+        if (due > RefreshInterval)
+        {
+            // 그 전에 정기 조회가 있고, 그 결과로 다시 예약합니다.
+            return;
+        }
+        _resetTimer.Interval = due > TimeSpan.FromSeconds(1) ? due : TimeSpan.FromSeconds(1);
+        _resetTimer.Start();
+    }
+
+    /// <summary>알릴 만큼 쓴 한도의 초기화 시각이 지난 에이전트만 다시 조회합니다.</summary>
+    private void RefreshAfterReset()
+    {
+        _resetTimer.Stop();
+        var now = DateTimeOffset.Now;
+        foreach (var slot in _slots.Where(slot => slot.IsVisible
+            && slot.Store.Snapshot is { } snapshot
+            && RefillDetector.NextWatchedReset(snapshot, DateTimeOffset.MinValue) <= now))
+        {
+            _ = slot.Store.RefreshAsync();
+        }
     }
 
     /// <summary>macOS 상단바처럼 칸마다 [로고 + 남은 %] 를 보여 줍니다(Agy 는 5h/7d 두 줄).</summary>
@@ -463,6 +575,9 @@ internal sealed class AppController : IPopupHost, IDisposable
         var startup = new Forms.ToolStripMenuItem("Windows 시작 시 실행");
         startup.Click += (_, _) => SetStartupEnabled(!IsStartupEnabled);
 
+        var refillAlert = new Forms.ToolStripMenuItem("한도가 다시 차면 알림");
+        refillAlert.Click += (_, _) => SetRefillNotificationEnabled(!IsRefillNotificationEnabled);
+
         var hide = new Forms.ToolStripMenuItem("에이전트 숨기기");
         foreach (var target in _slots)
         {
@@ -483,7 +598,7 @@ internal sealed class AppController : IPopupHost, IDisposable
         var exit = new Forms.ToolStripMenuItem("종료");
         exit.Click += (_, _) => Exit();
 
-        menu.Items.AddRange([open, refresh, new Forms.ToolStripSeparator(), taskbar, startup, hide, connect, new Forms.ToolStripSeparator(), exit]);
+        menu.Items.AddRange([open, refresh, new Forms.ToolStripSeparator(), taskbar, startup, refillAlert, hide, connect, new Forms.ToolStripSeparator(), exit]);
 
         menu.Opening += (_, _) =>
         {
@@ -493,6 +608,7 @@ internal sealed class AppController : IPopupHost, IDisposable
             connect.DropDown.Renderer = renderer;
             taskbar.Checked = IsTaskbarDisplayEnabled;
             startup.Checked = IsStartupEnabled;
+            refillAlert.Checked = IsRefillNotificationEnabled;
             var toggles = ProviderToggles;
             foreach (Forms.ToolStripMenuItem item in hide.DropDownItems)
             {

@@ -18,6 +18,11 @@ internal interface IPopupHost
 
     void SetTaskbarDisplayEnabled(bool enabled);
 
+    /// <summary>절반 넘게 쓴 한도가 다시 차면 Windows 알림을 보내는지.</summary>
+    bool IsRefillNotificationEnabled { get; }
+
+    void SetRefillNotificationEnabled(bool enabled);
+
     IReadOnlyList<ProviderToggle> ProviderToggles { get; }
 
     /// <summary>enabled=false 면 숨깁니다(최소 1개는 표시).</summary>

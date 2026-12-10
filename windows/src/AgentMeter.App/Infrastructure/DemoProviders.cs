@@ -58,11 +58,18 @@ internal sealed class DemoProvider(ProviderId id, string name, string appTitle, 
             new ClaudeExtraUsage(true, 50, 12.5, 25)));
     }
 
+    /// <summary>AGENT_METER_DEMO_REFILL=1 이면 Codex 5시간 한도(8% 남음)가 실행 45초 뒤 초기화됩니다(한도 알림 확인용).</summary>
+    private static readonly DateTimeOffset? DemoRefillAt =
+        Environment.GetEnvironmentVariable("AGENT_METER_DEMO_REFILL") == "1" ? DateTimeOffset.Now.AddSeconds(45) : null;
+
     private static MeterView BuildCodex()
     {
         var now = DateTimeOffset.Now;
+        var primary = DemoRefillAt is not { } refillAt
+            ? new CodexRateWindow(30, 300, now.AddHours(3).AddMinutes(12))
+            : now < refillAt ? new CodexRateWindow(92, 300, refillAt) : new CodexRateWindow(0, 300, refillAt.AddHours(5));
         return MeterMapper.FromCodex(new CodexUsageSnapshot(
-            new CodexRateWindow(30, 300, now.AddHours(3).AddMinutes(12)),
+            primary,
             new CodexRateWindow(92, 10_080, now.AddDays(5).AddHours(2)),
             "plus",
             1_234_567,

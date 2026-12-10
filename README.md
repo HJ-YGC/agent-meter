@@ -44,7 +44,7 @@ make -C mac run
 
 ## Windows
 
-[`windows/`](windows/)의 Windows 앱은 작업 표시줄의 알림 영역 왼쪽 빈칸에 에이전트별 남은 %를 표시하고, 누르면 macOS 앱과 같은 세로 통합 팝업을 엽니다. 각 공식 CLI의 설치·로그인을 시작하는 **에이전트 연결** 메뉴도 있습니다. 요구 사항과 동작 방식은 [windows/README.md](windows/README.md)를 참고하세요.
+[`windows/`](windows/)의 Windows 앱은 작업 표시줄의 알림 영역 왼쪽 빈칸에 에이전트별 남은 %를 표시하고, 누르면 macOS 앱과 같은 세로 통합 팝업을 엽니다. 절반 넘게 쓴 5시간·주간 한도가 다시 차면 Windows 알림을 보내고, 각 공식 CLI의 설치·로그인을 시작하는 **에이전트 연결** 메뉴도 있습니다. 요구 사항과 동작 방식은 [windows/README.md](windows/README.md)를 참고하세요.
 
 ```powershell
 irm https://raw.githubusercontent.com/roblej/agent-meter/main/windows/scripts/install.ps1 | iex
